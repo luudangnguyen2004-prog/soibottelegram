@@ -1,6 +1,52 @@
-available_text_models: ["gpt-4o-mini", "openai/gpt-5.5", "gpt-4o", "anthropic/claude-opus-4.8", "anthropic/claude-sonnet-latest", "anthropic/claude-haiku-latest"]
+available_text_models: ["google/gemma-4-31b-it:free", "openrouter/free", "nvidia/nemotron-3.5-super-vl:free", "gpt-4o-mini", "openai/gpt-5.5", "gpt-4o", "anthropic/claude-opus-4.8", "anthropic/claude-sonnet-latest", "anthropic/claude-haiku-latest"]
 
 info:
+  # ---- Miễn phí (OpenRouter, cần OPENROUTER_API_KEY, không cần nạp tiền) ----
+  google/gemma-4-31b-it:free:
+    type: chat_completion
+    provider: openrouter
+    vision: false
+    name: Gemma 4 31B (miễn phí)
+    description: Mô hình <b>miễn phí</b> của Google qua OpenRouter, nói tiếng Việt tốt. Giới hạn khoảng 50 tin/ngày cho tài khoản chưa nạp tiền.
+
+    price_per_1000_input_tokens: 0
+    price_per_1000_output_tokens: 0
+
+    scores:
+      Smart: 4
+      Fast: 4
+      Cheap: 5
+
+  openrouter/free:
+    type: chat_completion
+    provider: openrouter
+    vision: true
+    name: Tự chọn mô hình miễn phí
+    description: OpenRouter tự chọn ngẫu nhiên một mô hình <b>miễn phí</b> phù hợp (hỗ trợ cả ảnh). Chất lượng thay đổi theo mô hình được chọn.
+
+    price_per_1000_input_tokens: 0
+    price_per_1000_output_tokens: 0
+
+    scores:
+      Smart: 3
+      Fast: 3
+      Cheap: 5
+
+  nvidia/nemotron-3.5-super-vl:free:
+    type: chat_completion
+    provider: openrouter
+    vision: false
+    name: Nemotron 3.5 Super (miễn phí)
+    description: Mô hình <b>miễn phí</b> của NVIDIA qua OpenRouter.
+
+    price_per_1000_input_tokens: 0
+    price_per_1000_output_tokens: 0
+
+    scores:
+      Smart: 4
+      Fast: 3
+      Cheap: 5
+
   gpt-4o:
     type: chat_completion
     vision: true

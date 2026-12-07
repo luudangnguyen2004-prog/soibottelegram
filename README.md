@@ -1,6 +1,6 @@
 # Bot Telegram trợ lý công việc (AI)
 
-Bot Telegram chạy 24/7, trả lời bằng AI (ChatGPT hoặc Claude), mặc định nói tiếng Việt với chế độ **💼 Trợ lý công việc**.
+Bot Telegram chạy 24/7, trả lời bằng AI (mặc định dùng mô hình miễn phí; có thể đổi sang ChatGPT hoặc Claude), nói tiếng Việt với chế độ **💼 Trợ lý công việc**.
 
 Dựa trên mã nguồn mở [father-bot/chatgpt_telegram_bot](https://github.com/father-bot/chatgpt_telegram_bot) (giấy phép MIT, xem `LICENSE`). README gốc tiếng Anh ở `README.upstream.md`.
 
@@ -8,41 +8,50 @@ Dựa trên mã nguồn mở [father-bot/chatgpt_telegram_bot](https://github.co
 
 - Thêm chế độ **💼 Trợ lý công việc** (trả lời tiếng Việt), đặt làm mặc định.
 - Đọc cấu hình từ **biến môi trường**, nên deploy lên Railway/Render không cần sửa file và không lộ khoá bí mật lên GitHub.
-- Chạy được chỉ với khoá OpenRouter (dùng Claude), không bắt buộc khoá OpenAI.
+- Mặc định dùng mô hình AI miễn phí qua OpenRouter, không bắt buộc khoá OpenAI.
+- Không cần MongoDB: tự dùng database tạm trong bộ nhớ khi chưa cấu hình.
 - `Dockerfile` tự chạy bot khi khởi động.
 
-## Bạn cần chuẩn bị
+## Chạy hoàn toàn miễn phí (khuyên dùng)
 
-1. **Token bot Telegram**: mở Telegram, nhắn **@BotFather**, gõ `/newbot`, đặt tên và username (kết thúc bằng `bot`). Bạn nhận được token dạng `123456789:AAF...`.
-2. **Khoá AI** (chọn một hoặc cả hai, tính phí theo lượng dùng):
-   - OpenAI (ChatGPT): https://platform.openai.com/api-keys
-   - OpenRouter (dùng được Claude, GPT...): https://openrouter.ai/keys
-3. **Username Telegram của bạn** (để chỉ mình bạn dùng được bot, tránh người lạ tiêu tiền API của bạn).
+Cách này không tốn tiền và không cần thẻ ngân hàng:
 
-> Không bao giờ dán token hay khoá API vào code hoặc commit lên GitHub. Chỉ đặt chúng trong phần Variables của nơi deploy.
+- **AI miễn phí**: mô hình `:free` trên OpenRouter (mặc định là Gemma 4 của Google). Tài khoản chưa nạp tiền được khoảng **50 tin nhắn/ngày**, 20 tin/phút.
+- **Database**: không cần. Bot tự dùng bộ nhớ tạm; lịch sử trò chuyện và cài đặt sẽ mất khi bot khởi động lại (thường không ảnh hưởng gì).
+- **Máy chủ 24/7**: gói **Free của Railway** (5 USD tín dụng miễn phí mỗi tháng, không cần thẻ). Bot dùng rất ít tài nguyên nên nằm gọn trong hạn mức này.
 
-## Deploy 24/7 trên Railway (khuyên dùng)
+### Bước 1: Lấy token bot Telegram
+
+Mở Telegram, nhắn **@BotFather**, gõ `/newbot`, đặt tên và username (kết thúc bằng `bot`). Bạn nhận được token dạng `123456789:AAF...`.
+
+### Bước 2: Lấy khoá OpenRouter miễn phí
+
+1. Vào https://openrouter.ai, đăng ký (đăng nhập bằng Google cũng được).
+2. Vào https://openrouter.ai/keys, bấm **Create Key**, copy khoá dạng `sk-or-...`.
+3. Không cần nạp tiền.
+
+### Bước 3: Đưa bot lên Railway
 
 1. Vào https://railway.com, đăng nhập bằng GitHub.
-2. **New Project → Deploy from GitHub repo →** chọn repo này. Railway tự build bằng `Dockerfile`.
-3. Trong cùng project bấm **+ New → Database → MongoDB** để tạo database.
-4. Mở service của bot, tab **Variables**, thêm:
+2. **New Project → Deploy from GitHub repo →** chọn repo `soibottelegram`.
+3. Mở service vừa tạo, tab **Variables**, thêm:
 
 | Biến | Giá trị |
 |---|---|
-| `TELEGRAM_BOT_TOKEN` | token từ BotFather |
-| `OPENAI_API_KEY` | khoá OpenAI (nếu có) |
-| `OPENROUTER_API_KEY` | khoá OpenRouter (nếu có) |
-| `MONGODB_URI` | `${{MongoDB.MONGO_URL}}` (tham chiếu tới database vừa tạo) |
-| `ALLOWED_TELEGRAM_USERNAMES` | username của bạn, ví dụ `soi123` (nhiều người thì cách nhau bằng dấu phẩy) |
+| `TELEGRAM_BOT_TOKEN` | token ở bước 1 |
+| `OPENROUTER_API_KEY` | khoá ở bước 2 |
+| `ALLOWED_TELEGRAM_USERNAMES` | username Telegram của bạn (không có @), để người lạ không dùng hết lượt miễn phí của bạn |
 
-5. Railway tự khởi động lại. Mở Telegram, nhắn `/start` cho bot.
+4. Railway tự build và chạy lại. Mở Telegram, nhắn `/start` cho bot.
 
-Railway có gói dùng thử, sau đó khoảng 5 USD/tháng (xem giá mới nhất trên trang của họ). Chi phí AI tính riêng theo lượng dùng.
+Tài khoản Railway mới có 30 ngày dùng thử. Hết hạn thì vào trang **Plans** trong phần cài đặt tài khoản Railway, chọn **Free** rồi bấm Redeploy service là bot chạy tiếp miễn phí.
 
-## Deploy trên Render (cách khác)
+> Không bao giờ dán token hay khoá API vào code hoặc commit lên GitHub (repo này đang công khai). Chỉ đặt chúng trong Variables.
 
-Tạo **Background Worker** từ repo này (Render nhận `Dockerfile`), thêm các biến như bảng trên. Database MongoDB miễn phí có thể lấy ở MongoDB Atlas (https://www.mongodb.com/atlas), dán chuỗi kết nối vào `MONGODB_URI`. Background Worker của Render là gói trả phí.
+## Khi muốn mạnh hơn (tốn phí, tuỳ chọn)
+
+- **AI tốt hơn**: nạp tiền OpenRouter rồi chọn Claude/GPT trong `/settings`, hoặc thêm `OPENAI_API_KEY`. Nạp từ 10 USD một lần thì giới hạn mô hình miễn phí cũng tăng lên 1.000 tin/ngày.
+- **Lưu lịch sử lâu dài**: tạo database MongoDB miễn phí ở MongoDB Atlas (gói M0, https://www.mongodb.com/atlas), copy chuỗi kết nối vào biến `MONGODB_URI`.
 
 ## Chạy trên máy riêng (tuỳ chọn)
 

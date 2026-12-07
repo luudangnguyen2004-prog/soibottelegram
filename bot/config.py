@@ -46,10 +46,12 @@ enable_message_streaming = config_yaml.get("enable_message_streaming", True)
 return_n_generated_images = config_yaml.get("return_n_generated_images", 1)
 image_size = config_yaml.get("image_size", "1024x1024")
 n_chat_modes_per_page = config_yaml.get("n_chat_modes_per_page", 5)
+# MongoDB: an env var wins; docker-compose (config/config.env present) uses its local mongo;
+# otherwise None = in-memory database (free, nothing to set up, history resets on restart)
 mongodb_uri = (
     os.environ.get("MONGODB_URI")
     or os.environ.get("MONGO_URL")  # Railway's MongoDB plugin exposes this name
-    or f"mongodb://mongo:{config_env.get('MONGODB_PORT', 27017)}"
+    or (f"mongodb://mongo:{config_env.get('MONGODB_PORT', 27017)}" if config_env else None)
 )
 
 # chat_modes
@@ -60,12 +62,13 @@ with open(config_dir / "chat_modes.yml", 'r') as f:
 with open(config_dir / "models.yml", 'r') as f:
     models = yaml.safe_load(f)
 
-# with only an OpenRouter key, offer only OpenRouter models (the first one is the default)
-if not openai_api_key and openrouter_api_key:
-    models["available_text_models"] = [
-        m for m in models["available_text_models"]
-        if models["info"][m].get("provider") == "openrouter"
-    ]
+# offer only models whose provider has a key (the first one left is the default)
+def _has_key(m):
+    provider = models["info"][m].get("provider", "openai")
+    return bool(openrouter_api_key) if provider == "openrouter" else bool(openai_api_key)
+
+if openai_api_key or openrouter_api_key:
+    models["available_text_models"] = [m for m in models["available_text_models"] if _has_key(m)]
 
 # files
 help_group_chat_video_path = Path(__file__).parent.parent.resolve() / "static" / "help_group_chat.mp4"

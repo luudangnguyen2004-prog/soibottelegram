@@ -9,7 +9,12 @@ import config
 
 class Database:
     def __init__(self):
-        self.client = pymongo.MongoClient(config.mongodb_uri)
+        if config.mongodb_uri:
+            self.client = pymongo.MongoClient(config.mongodb_uri)
+        else:
+            # no MongoDB configured: in-memory database (free, resets when the bot restarts)
+            import mongomock
+            self.client = mongomock.MongoClient()
         self.db = self.client["chatgpt_telegram_bot"]
 
         self.user_collection = self.db["user"]

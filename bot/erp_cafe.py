@@ -32,33 +32,37 @@ def _connect() -> sqlite3.Connection:
 
 
 # ---------- khoảng thời gian ----------
-PERIODS = {
-    "homnay": "hôm nay", "hn": "hôm nay",
-    "homqua": "hôm qua", "hq": "hôm qua",
-    "tuan": "7 ngày qua", "7ngay": "7 ngày qua",
-    "thang": "tháng này", "thangnay": "tháng này",
-    "thangtruoc": "tháng trước",
-}
+import unicodedata
 
 
-def period(arg: str = "", today: date = None):
-    """Trả về (start, end, nhãn). Mặc định hôm nay."""
+def plain(text: str) -> str:
+    """Bỏ dấu, chữ thường, bỏ khoảng trắng: 'Tuần trước' -> 'tuantruoc'."""
+    text = unicodedata.normalize("NFD", (text or "").lower().replace("đ", "d"))
+    return "".join(c for c in text if c.isalnum() and unicodedata.category(c) != "Mn")
+
+
+def period(arg: str = "", today: date = None, default: str = "homnay"):
+    """Trả về (start, end, nhãn) từ chữ như 'homqua', 'tuần này', 'tháng trước'. Không hiểu thì dùng mặc định."""
     today = today or date.today()
-    key = (arg or "homnay").lower().replace(" ", "").replace("_", "")
-    for vi, plain in (("ô", "o"), ("ơ", "o"), ("á", "a"), ("à", "a"), ("ạ", "a"), ("ư", "u"), ("ừ", "u"), ("ầ", "a"),
-                      ("ớ", "o"), ("đ", "d"), ("ủ", "u"), ("ă", "a"), ("â", "a"), ("ê", "e"), ("ố", "o"), ("ổ", "o")):
-        key = key.replace(vi, plain)
-    if key in ("homqua", "hq"):
+    key = plain(arg) or default
+    monday = today - timedelta(days=today.weekday())
+    if "homqua" in key or key == "hq":
         d = today - timedelta(days=1)
         return d, d, "hôm qua"
-    if key in ("tuan", "7ngay", "tuannay"):
+    if "tuantruoc" in key:
+        return monday - timedelta(days=7), monday - timedelta(days=1), "tuần trước"
+    if "7ngay" in key:
         return today - timedelta(days=6), today, "7 ngày qua"
-    if key in ("thang", "thangnay"):
-        return today.replace(day=1), today, "tháng này"
-    if key == "thangtruoc":
+    if "tuan" in key:
+        return monday, today, "tuần này"
+    if "thangtruoc" in key:
         last = today.replace(day=1) - timedelta(days=1)
         return last.replace(day=1), last, "tháng trước"
-    return today, today, "hôm nay"
+    if "thang" in key:
+        return today.replace(day=1), today, "tháng này"
+    if "homnay" in key or key == "hn":
+        return today, today, "hôm nay"
+    return period(default, today) if key != default else (today, today, "hôm nay")
 
 
 # ---------- truy vấn (giống reports/service.py) ----------
@@ -119,8 +123,8 @@ def _range(start, end) -> str:
     return f"{start:%d/%m}" if start == end else f"{start:%d/%m} - {end:%d/%m}"
 
 
-def revenue_text(arg: str = "") -> str:
-    start, end, label = period(arg)
+def revenue_text(arg: str = "", today: date = None) -> str:
+    start, end, label = period(arg, today)
     with _connect() as conn:
         r = revenue(conn, start, end)
     lines = [f"💰 Doanh thu {label} ({_range(start, end)})",
@@ -134,10 +138,10 @@ def revenue_text(arg: str = "") -> str:
     return "\n".join(lines)
 
 
-def products_text(arg: str = "") -> str:
-    start, end, label = period(arg or "thang")
+def products_text(arg: str = "", today: date = None, limit: int = 10) -> str:
+    start, end, label = period(arg, today, default="thang")
     with _connect() as conn:
-        rows = products(conn, start, end)
+        rows = products(conn, start, end, limit)
     if not rows:
         return f"Chưa bán món nào {label}."
     lines = [f"🏆 Món bán chạy {label} ({_range(start, end)})"]
@@ -161,10 +165,24 @@ def stock_text(only_low: bool = False) -> str:
     return "\n".join(lines)
 
 
-def snapshot_text() -> str:
-    """Tóm tắt số liệu để đưa vào lời dặn cho AI, giúp AI trả lời câu hỏi tự nhiên của chủ quán."""
-    try:
-        return "\n\n".join([revenue_text("homnay"), revenue_text("homqua"), revenue_text("thang"),
-                            products_text("thang"), stock_text()])
-    except Exception as e:  # ERP không đọc được thì AI vẫn trả lời bình thường
-        return f"(Không đọc được dữ liệu ERP: {e})"
+def daily_report_text(today: date = None) -> str:
+    """Báo cáo cuối ngày: doanh thu hôm nay, 5 món bán chạy hôm nay, hàng cần mua."""
+    today = today or date.today()
+    return "\n\n".join([f"📋 BÁO CÁO NGÀY {today:%d/%m/%Y}", revenue_text("homnay", today),
+                         products_text("homnay", today, limit=5), stock_text(only_low=True)])
+
+
+def answer(text: str, today: date = None):
+    """Hiểu câu hỏi đơn giản bằng từ khoá (không dùng AI). Trả về câu trả lời hoặc None nếu không hiểu."""
+    key = plain(text)
+    if any(w in key for w in ("canmua", "hethang", "sapehet", "saphet", "nhaphang")):
+        return stock_text(only_low=True)
+    if any(w in key for w in ("tonkho", "kho", "conbaonhieu")):
+        return stock_text()
+    if any(w in key for w in ("banchay", "monnao", "chaynhat", "bannhieu")):
+        return products_text(text, today)
+    if any(w in key for w in ("baocao", "tongket")):
+        return daily_report_text(today)
+    if any(w in key for w in ("doanhthu", "lai", "banduoc", "thu", "tien", "don")):
+        return revenue_text(text, today)
+    return None

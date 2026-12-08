@@ -23,3 +23,8 @@ jobs:
 
       - name: Byte-compile sources
         run: python -m compileall bot
+
+      - name: Tests
+        run: |
+          pip install pytest
+          python -m pytest -q tests

@@ -13,8 +13,8 @@ if not exist config\bot.env (
 if not exist .venv\Scripts\python.exe (
   echo Dang cai dat lan dau, vui long doi...
   python -m venv .venv || (echo Can cai Python 3.10+ truoc & pause & exit /b)
-  .venv\Scripts\python -m pip install -q -r requirements.txt
 )
+.venv\Scripts\python -m pip install -q --disable-pip-version-check -r requirements.txt
 
 if "%CAFE_DB%"=="" if exist "%APPDATA%\ERPCaPhe\cafe.db" set "CAFE_DB=%APPDATA%\ERPCaPhe\cafe.db"
 if "%CAFE_DB%"=="" if exist "D:\Ai project\ERP Cà phê\data\demo.db" set "CAFE_DB=D:\Ai project\ERP Cà phê\data\demo.db"

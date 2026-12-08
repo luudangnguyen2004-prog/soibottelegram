@@ -141,3 +141,4 @@ mongodb/
 # Cấu hình bot trên máy quán
 config/bot.env
 .venv/
+config/nguoi_nhan_bao_cao.json

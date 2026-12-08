@@ -1,6 +1,7 @@
 import base64
 from io import BytesIO
 import config
+import erp_cafe
 import logging
 
 import tiktoken
@@ -238,6 +239,12 @@ class ChatGPT:
 
     def _generate_prompt_messages(self, message, dialog_messages, chat_mode, image_buffer: BytesIO = None):
         prompt = config.chat_modes[chat_mode]["prompt_start"]
+        if config.chat_modes[chat_mode].get("use_erp") and erp_cafe.enabled():
+            prompt += (
+                "\n\nSố liệu mới nhất từ phần mềm ERP Cà phê của quán (chỉ dùng số liệu này, không bịa số; "
+                "nếu câu hỏi cần số liệu không có ở đây thì nói rõ và gợi ý lệnh /doanhthu, /monbanchay, /tonkho, /canmua):\n"
+                + erp_cafe.snapshot_text()
+            )
 
         messages = [{"role": "system", "content": prompt}]
 

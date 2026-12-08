@@ -30,6 +30,7 @@ from telegram.constants import ParseMode, ChatAction
 import config
 import database
 import openai_utils
+import erp_cafe
 
 import base64
 
@@ -40,7 +41,14 @@ logger = logging.getLogger(__name__)
 user_semaphores = {}
 user_tasks = {}
 
-HELP_MESSAGE = """Commands:
+HELP_MESSAGE = """Số liệu quán (ERP Cà phê):
+⚪ /doanhthu – Doanh thu hôm nay (thêm: homqua, tuan, thang, thangtruoc)
+⚪ /monbanchay – Món bán chạy tháng này (thêm: homnay, tuan...)
+⚪ /tonkho – Tồn kho hiện tại
+⚪ /canmua – Hàng dưới mức tồn tối thiểu, cần mua
+💬 Hoặc hỏi tự nhiên, ví dụ: "Hôm nay bán được bao nhiêu? Món nào chạy nhất?"
+
+Commands:
 ⚪ /retry – Regenerate last bot answer
 ⚪ /new – Start new dialog
 ⚪ /mode – Select chat mode
@@ -823,8 +831,46 @@ async def error_handle(update: Update, context: CallbackContext) -> None:
     except Exception:
         await context.bot.send_message(update.effective_chat.id, "Some error in error handler")
 
+async def _erp_reply(update: Update, context: CallbackContext, build):
+    """Lệnh đọc ERP: chỉ chạy khi đã giới hạn người dùng (số liệu kinh doanh là bí mật)."""
+    await register_user_if_not_exists(update, context, update.message.from_user)
+    if not erp_cafe.enabled():
+        await update.message.reply_text("Bot chưa được nối với ERP Cà phê (thiếu biến CAFE_DB).")
+        return
+    if len(config.allowed_telegram_usernames) == 0:
+        await update.message.reply_text(
+            "Để bảo mật số liệu quán, hãy đặt ALLOWED_TELEGRAM_USERNAMES (username Telegram của chủ quán) rồi khởi động lại bot.")
+        return
+    try:
+        text = build(" ".join(context.args or []))
+    except Exception as e:
+        logger.exception("ERP error")
+        text = f"Không đọc được dữ liệu ERP: {e}"
+    await update.message.reply_text(text)
+
+
+async def erp_revenue_handle(update: Update, context: CallbackContext):
+    await _erp_reply(update, context, erp_cafe.revenue_text)
+
+
+async def erp_products_handle(update: Update, context: CallbackContext):
+    await _erp_reply(update, context, erp_cafe.products_text)
+
+
+async def erp_stock_handle(update: Update, context: CallbackContext):
+    await _erp_reply(update, context, lambda _arg: erp_cafe.stock_text())
+
+
+async def erp_to_buy_handle(update: Update, context: CallbackContext):
+    await _erp_reply(update, context, lambda _arg: erp_cafe.stock_text(only_low=True))
+
+
 async def post_init(application: Application):
     await application.bot.set_my_commands([
+        BotCommand("/doanhthu", "Doanh thu (homnay, homqua, tuan, thang)"),
+        BotCommand("/monbanchay", "Món bán chạy"),
+        BotCommand("/tonkho", "Tồn kho hiện tại"),
+        BotCommand("/canmua", "Hàng cần mua"),
         BotCommand("/new", "Start new dialog"),
         BotCommand("/mode", "Select chat mode"),
         BotCommand("/retry", "Re-generate response for previous query"),
@@ -876,6 +922,11 @@ def run_bot() -> None:
     application.add_handler(CallbackQueryHandler(set_settings_handle, pattern="^set_settings"))
 
     application.add_handler(CommandHandler("balance", show_balance_handle, filters=user_filter))
+
+    application.add_handler(CommandHandler("doanhthu", erp_revenue_handle, filters=user_filter))
+    application.add_handler(CommandHandler("monbanchay", erp_products_handle, filters=user_filter))
+    application.add_handler(CommandHandler("tonkho", erp_stock_handle, filters=user_filter))
+    application.add_handler(CommandHandler("canmua", erp_to_buy_handle, filters=user_filter))
 
     application.add_error_handler(error_handle)
 

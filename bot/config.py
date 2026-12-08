@@ -17,6 +17,13 @@ with open(_yml, 'r') as f:
 _env = config_dir / "config.env"
 config_env = dotenv.dotenv_values(_env) if _env.exists() else {}
 
+# config/bot.env (chạy trên máy quán, không đưa lên GitHub): nạp vào biến môi trường nếu có
+_bot_env = config_dir / "bot.env"
+if _bot_env.exists():
+    for _k, _v in dotenv.dotenv_values(_bot_env).items():
+        if _v and not os.environ.get(_k):
+            os.environ[_k] = _v
+
 # environment variables override the files (used on Railway/Render, keeps secrets out of git)
 _ENV_KEYS = {
     "TELEGRAM_BOT_TOKEN": "telegram_token",

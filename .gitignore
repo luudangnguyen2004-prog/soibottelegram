@@ -138,3 +138,6 @@ mongodb/
 
 # macOS
 .DS_Store
+# Cấu hình bot trên máy quán
+config/bot.env
+.venv/

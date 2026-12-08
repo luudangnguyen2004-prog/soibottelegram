@@ -1,4 +1,4 @@
-# Bot Telegram trợ lý công việc (AI)
+# Bot Telegram trợ lý chủ quán cà phê (AI + ERP Cà phê)
 
 Bot Telegram chạy 24/7, trả lời bằng AI (mặc định dùng mô hình miễn phí; có thể đổi sang ChatGPT hoặc Claude), nói tiếng Việt với chế độ **💼 Trợ lý công việc**.
 
@@ -12,7 +12,31 @@ Dựa trên mã nguồn mở [father-bot/chatgpt_telegram_bot](https://github.co
 - Không cần MongoDB: tự dùng database tạm trong bộ nhớ khi chưa cấu hình.
 - `Dockerfile` tự chạy bot khi khởi động.
 
-## Chạy hoàn toàn miễn phí (khuyên dùng)
+## Đọc số liệu ERP Cà phê (chạy trên máy quán)
+
+Bot đọc thẳng file dữ liệu của ERP Cà phê (**chỉ đọc, không sửa gì**) để chủ quán hỏi qua Telegram:
+
+- `/doanhthu` doanh thu, giá vốn, lãi gộp, tiền mặt/chuyển khoản hôm nay. Thêm `homqua`, `tuan`, `thang`, `thangtruoc`, ví dụ `/doanhthu thang`.
+- `/monbanchay` món bán chạy tháng này (thêm `homnay`, `tuan`...).
+- `/tonkho` tồn kho hiện tại, `/canmua` hàng dưới mức tối thiểu và số lượng cần mua.
+- Hỏi tự nhiên: "Hôm nay lãi bao nhiêu?", "Tuần này món nào bán chạy?" (AI miễn phí trả lời dựa trên số liệu ERP).
+
+Vì ERP Cà phê chạy trên máy quán, bot cũng chạy trên chính máy đó (miễn phí; máy tắt thì bot tạm ngừng trả lời).
+
+### Cài đặt trên máy quán (Windows)
+
+1. Cần Python 3.10+ (máy đã chạy được ERP Cà phê là có).
+2. Tải repo này về: trên GitHub bấm **Code → Download ZIP**, giải nén (hoặc `git clone`).
+3. Bấm đúp **`CHAY_BOT.bat`**. Lần đầu nó mở file `config\bot.env` để bạn điền:
+   - `TELEGRAM_BOT_TOKEN`: token từ @BotFather
+   - `OPENROUTER_API_KEY`: khoá miễn phí ở https://openrouter.ai/keys
+   - `ALLOWED_TELEGRAM_USERNAMES`: username Telegram của chủ quán (bắt buộc, để người lạ không xem được số liệu)
+   - `CAFE_DB`: để trống thì bot tự tìm file dữ liệu ERP (`%APPDATA%\ERPCaPhe\cafe.db` hoặc bản chạy thử `data\demo.db`)
+4. Lưu file, bấm đúp `CHAY_BOT.bat` lần nữa. Giữ cửa sổ mở là bot chạy; bot lỗi sẽ tự chạy lại.
+
+Muốn bot tự chạy khi bật máy: nhấn `Win + R`, gõ `shell:startup`, tạo lối tắt (shortcut) tới `CHAY_BOT.bat` trong thư mục vừa mở.
+
+## Chạy trên mạng hoàn toàn miễn phí (không đọc ERP)
 
 Cách này không tốn tiền và không cần thẻ ngân hàng:
 
